@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./roadvision.db"
     jwt_secret: str = Field(min_length=32)  # no default on purpose
     token_minutes: int = 60
+    storage_dir: str = "data/uploads"
+    max_upload_mb: int = 10
 
 
 @lru_cache
