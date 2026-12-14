@@ -2,6 +2,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,6 +13,9 @@ class Settings(BaseSettings):
     environment: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     cors_origins: list[str] = ["http://localhost:5173"]
+    database_url: str = "sqlite:///./roadvision.db"
+    jwt_secret: str = Field(min_length=32)  # no default on purpose
+    token_minutes: int = 60
 
 
 @lru_cache

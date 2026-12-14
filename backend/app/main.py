@@ -1,22 +1,30 @@
 """Entry point: builds the app and plugs in routers."""
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
+from app.core.database import Base, engine
 from app.core.logging import configure_logging
-from app.routers import health
+from app.routers import auth, health
 
 logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(engine)  # creates missing tables
+    yield
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
 
-    app = FastAPI(title=settings.app_name, version="0.1.0")
+    app = FastAPI(title=settings.app_name, version="0.2.0", lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -26,11 +34,11 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(Exception)
     async def unhandled_error(request: Request, exc: Exception) -> JSONResponse:
-        # Full details go to the log; the caller gets a safe message.
         logger.error("Unhandled error on %s", request.url.path, exc_info=exc)
         return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
     app.include_router(health.router)
+    app.include_router(auth.router)
     logger.info("%s started (%s)", settings.app_name, settings.environment)
     return app
 

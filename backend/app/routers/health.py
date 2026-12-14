@@ -8,8 +8,4 @@ router = APIRouter(prefix="/api/v1", tags=["health"])
 
 @router.get("/health", response_model=HealthResponse)
 def health(settings: Settings = Depends(get_settings)) -> HealthResponse:
-    return HealthResponse(
-        status="ok",
-        app_name=settings.app_name,
-        environment=settings.environment,
-    )
+    return HealthResponse(status="ok", app_name=settings.app_name, environment=settings.environment)
