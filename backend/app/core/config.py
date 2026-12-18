@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     token_minutes: int = 60
     storage_dir: str = "data/uploads"
     max_upload_mb: int = 10
+    model_path: str = "../ml/best.pt"
+    conf_threshold: float = 0.25
 
 
 @lru_cache

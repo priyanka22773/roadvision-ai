@@ -8,3 +8,6 @@ data/
 runs/
 *.pt
 *.zip
+
+backend/road.jpg
+backend/smoke_result.jpg

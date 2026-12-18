@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from app.core.config import get_settings
 from app.core.database import Base, engine
 from app.core.logging import configure_logging
-from app.routers import auth, health, images
+from app.routers import analysis, auth, health, images
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +40,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(images.router)
+    app.include_router(analysis.router)
     logger.info("%s started (%s)", settings.app_name, settings.environment)
     return app
 

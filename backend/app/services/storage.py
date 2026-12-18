@@ -16,3 +16,7 @@ def save(data: bytes) -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
     return key
+
+
+def delete(key: str) -> None:
+    path_for(key).unlink(missing_ok=True)
