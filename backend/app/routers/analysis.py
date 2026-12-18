@@ -39,7 +39,9 @@ def analyze(image_id: int, user: User = Depends(current_user), db: Session = Dep
 
     height, width = image.shape[:2]
     ratios = [min(1.0, (b.x2 - b.x1) * (b.y2 - b.y1) / (width * height)) for b in boxes]
-    score, level = severity.estimate_severity([(b.class_code, r) for b, r in zip(boxes, ratios)])
+    score, level = severity.estimate_severity(
+        [(b.class_code, r, b.confidence) for b, r in zip(boxes, ratios)]
+    )
 
     old = find_analysis(db, image_id)
     if old is not None:  # analysing again replaces the previous result

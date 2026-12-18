@@ -38,13 +38,19 @@ def test_severity_none_without_detections():
 
 
 def test_severity_known_values():
-    assert severity.estimate_severity([("D40", 0.10)]) == (30, "moderate")
-    assert severity.estimate_severity([("D00", 0.01)]) == (4, "low")
-    assert severity.estimate_severity([("D40", 0.10), ("D20", 0.10)]) == (50, "high")
+    assert severity.estimate_severity([("D40", 0.10, 1.0)]) == (30, "moderate")
+    assert severity.estimate_severity([("D00", 0.01, 1.0)]) == (4, "low")
+    assert severity.estimate_severity([("D40", 0.10, 1.0), ("D20", 0.10, 1.0)]) == (50, "high")
+
+
+def test_low_confidence_counts_for_less():
+    sure = severity.estimate_severity([("D40", 0.10, 0.9)])[0]
+    unsure = severity.estimate_severity([("D40", 0.10, 0.3)])[0]
+    assert unsure < sure
 
 
 def test_severity_is_capped_at_100():
-    assert severity.estimate_severity([("D40", 1.0)] * 20)[0] == 100
+    assert severity.estimate_severity([("D40", 1.0, 1.0)] * 20)[0] == 100
 
 
 def test_annotate_draws_and_returns_jpeg():
