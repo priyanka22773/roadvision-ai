@@ -4,9 +4,6 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-# The address the BROWSER uses to reach the API (baked in at build time)
-ARG VITE_API_URL=http://localhost:8000
-ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build
 
 # Stage 2: serve the finished files with nginx

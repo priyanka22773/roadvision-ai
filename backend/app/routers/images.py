@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -50,7 +50,7 @@ def get_file(image_id: int, user: User = Depends(current_user), db: Session = De
     # Same answer for "missing" and "not yours", so ids reveal nothing.
     if record is None or record.user_id != user.id:
         raise HTTPException(404, "Image not found")
-    path = storage.path_for(record.storage_key)
-    if not path.is_file():
+    data = storage.read(record.storage_key)
+    if data is None:
         raise HTTPException(404, "Image file is missing")
-    return FileResponse(path, media_type="image/jpeg")
+    return Response(content=data, media_type="image/jpeg")

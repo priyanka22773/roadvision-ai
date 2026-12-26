@@ -2,7 +2,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,6 +20,15 @@ class Settings(BaseSettings):
     max_upload_mb: int = 10
     model_path: str = "../ml/best.pt"
     conf_threshold: float = 0.25
+    storage_backend: Literal["local", "s3"] = "local"
+    s3_bucket: str = ""
+    aws_region: str = "ap-south-1"  # credentials are never set here: AWS provides them
+
+    @model_validator(mode="after")
+    def check_s3(self):
+        if self.storage_backend == "s3" and not self.s3_bucket:
+            raise ValueError("S3_BUCKET is required when STORAGE_BACKEND=s3")
+        return self
 
 
 @lru_cache

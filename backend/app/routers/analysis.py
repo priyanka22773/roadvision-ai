@@ -1,6 +1,7 @@
 import cv2
+import numpy as np
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -29,7 +30,8 @@ def find_analysis(db: Session, image_id: int) -> Analysis | None:
 @router.post("/images/{image_id}/analyze", response_model=AnalysisOut)
 def analyze(image_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
     record = owned_image(db, user, image_id)
-    image = cv2.imread(str(storage.path_for(record.storage_key)))
+    raw = storage.read(record.storage_key)
+    image = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR) if raw else None
     if image is None:
         raise HTTPException(404, "Image file is missing")
     try:
@@ -79,10 +81,10 @@ def get_analysis(image_id: int, user: User = Depends(current_user), db: Session 
 def get_annotated(image_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
     owned_image(db, user, image_id)
     analysis = find_analysis(db, image_id)
-    path = storage.path_for(analysis.annotated_key) if analysis else None
-    if path is None or not path.is_file():
+    data = storage.read(analysis.annotated_key) if analysis else None
+    if data is None:
         raise HTTPException(404, "Annotated image not found")
-    return FileResponse(path, media_type="image/jpeg")
+    return Response(content=data, media_type="image/jpeg")
 
 
 @router.get("/analyses", response_model=list[AnalysisOut])

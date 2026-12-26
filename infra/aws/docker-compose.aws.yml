@@ -1,0 +1,60 @@
+# Used on the EC2 server. Images come from ECR, files go to S3, logs go to CloudWatch.
+# Needs these in a .env file next to it:
+#   ECR_REGISTRY, AWS_REGION, S3_BUCKET, DB_PASSWORD, JWT_SECRET
+x-log-options: &log-options
+  awslogs-region: ${AWS_REGION:?}
+  awslogs-group: /roadvision/app
+  awslogs-create-group: "true"
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: roadvision
+      MYSQL_USER: roadvision
+      MYSQL_PASSWORD: ${DB_PASSWORD:?}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging:
+      driver: awslogs
+      options: { <<: *log-options, tag: db }
+    restart: unless-stopped
+
+  backend:
+    image: ${ECR_REGISTRY:?}/roadvision-backend:latest
+    environment:
+      DATABASE_URL: mysql+pymysql://roadvision:${DB_PASSWORD}@db:3306/roadvision
+      JWT_SECRET: ${JWT_SECRET:?}
+      STORAGE_BACKEND: s3
+      S3_BUCKET: ${S3_BUCKET:?}
+      AWS_REGION: ${AWS_REGION}
+      MODEL_PATH: /models/best.pt
+    volumes:
+      - /opt/roadvision/ml:/models:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    logging:
+      driver: awslogs
+      options: { <<: *log-options, tag: backend }
+    restart: unless-stopped
+
+  frontend:
+    image: ${ECR_REGISTRY}/roadvision-frontend:latest
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    logging:
+      driver: awslogs
+      options: { <<: *log-options, tag: frontend }
+    restart: unless-stopped
+
+volumes:
+  db_data:
